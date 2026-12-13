@@ -1,0 +1,25 @@
+#!/bin/bash
+# At login: if Hyprland didn't load hyprflick (usually after a Hyprland update),
+# show a notification. Clicking it rebuilds the plugin and loads it right away.
+# Start it from your Hyprland autostart, e.g. exec-once = /path/to/hyprflick/hyprflick-check
+
+dir="$(dirname "$(readlink -f "$0")")"
+log="$dir/rebuild.log"
+
+sleep 5   # let Hyprland and the notification daemon settle
+hyprctl plugin list | grep -q "Plugin hyprflick" && exit 0
+
+action=$(notify-send -a hyprflick -u critical \
+  -A default="Rebuild" -A rebuild="Rebuild hyprflick" \
+  "Hyprflick isn't loaded" \
+  "Probably a Hyprland update. Click to rebuild it.")
+
+[ "$action" = default ] || [ "$action" = rebuild ] || exit 0
+
+notify-send -a hyprflick "Rebuilding hyprflick…" "This takes about half a minute."
+if make -B -C "$dir" >"$log" 2>&1 && hyprctl plugin load "$dir/hyprflick.so" | grep -q ok; then
+  notify-send -a hyprflick "Hyprflick is back" "Two-finger flicks work again."
+else
+  notify-send -a hyprflick -u critical "Hyprflick rebuild failed" \
+    "Hyprland probably changed its code. Ask Claude to port it. Log: $log"
+fi

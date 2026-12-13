@@ -38,7 +38,7 @@ Everything below is reference for an AI agent installing, configuring, or changi
 
 ### Requirements
 
-- Hyprland 0.56 or newer with the Lua config and the built-in `scrolling` layout. Built and tested on 0.56.2 (aarch64, Arch Linux / Omarchy).
+- Hyprland 0.57 or newer with the Lua config and the built-in `scrolling` layout. Built and tested on 0.57.2 (x86_64, Arch Linux / Omarchy). 0.57 moved headers the plugin uses, so this version no longer builds against 0.56.
 - Hyprland headers matching the running Hyprland exactly. Check with `pkg-config --modversion hyprland` against `hyprctl version`. On Arch the `hyprland` package ships them in `/usr/include/hyprland`.
 - `g++` with C++23 support, `make`, `pkg-config`, and the dev headers for pixman, libdrm, pango/cairo, libinput, libudev, wayland-server and xkbcommon. These are present wherever Hyprland itself builds.
 
@@ -64,6 +64,18 @@ hl.plugin.load(os.getenv("HOME") .. "/path/to/hyprflick/hyprflick.so")
 ```
 
 If the user installed through hyprpm, have hyprpm load its enabled plugins at startup instead, e.g. `hyprpm reload -n` from their autostart.
+
+### Rebuild after Hyprland updates
+
+After a Hyprland update the old build no longer matches and the plugin doesn't load. `hyprflick-check` catches that: started at login, it does nothing if hyprflick loaded. Otherwise it shows a notification, and clicking it rebuilds the plugin and loads it into the running session, so no logout is needed. A failed build gets its own notification, and the output goes to `rebuild.log`. It needs `notify-send` and a notification daemon that supports actions.
+
+Start it from the user's autostart, e.g. with the Lua config:
+
+```lua
+hl.on("hyprland.start", function()
+  hl.exec_cmd(os.getenv("HOME") .. "/path/to/hyprflick/hyprflick-check")
+end)
+```
 
 ### Options
 
@@ -118,6 +130,7 @@ These were tried first. Don't retry them.
 
 - `main.cpp`: the whole plugin.
 - `Makefile`: one-line build, flags copied from the official hyprland-plugins.
+- `hyprflick-check`: login check that offers a one-click rebuild when the plugin didn't load.
 - `demo/`: Remotion source for the README animation (`npx remotion render src/index.ts Demo out/hyprflick.mp4`).
 - `docs/hyprflick.gif`: the README animation.
 - `hyprpm.toml`: manifest for `hyprpm add`. To support older Hyprland versions later, pin plugin commits to Hyprland commits in `commit_pins`.

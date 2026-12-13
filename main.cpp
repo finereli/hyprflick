@@ -10,7 +10,7 @@
 #include <hyprland/src/includes.hpp>
 #include <hyprland/src/plugins/PluginAPI.hpp>
 #include <hyprland/src/Compositor.hpp>
-#include <hyprland/src/desktop/Workspace.hpp>
+#include <hyprland/src/workspace/HLWorkspace.hpp>
 #include <hyprland/src/desktop/state/FocusState.hpp>
 #include <hyprland/src/output/Monitor.hpp>
 #include <hyprland/src/event/EventBus.hpp>
@@ -19,9 +19,10 @@
 #include <hyprland/src/layout/algorithm/TiledAlgorithm.hpp>
 #include <hyprland/src/layout/supplementary/WorkspaceAlgoMatcher.hpp>
 #include <hyprland/src/config/ConfigValue.hpp>
-#include <hyprland/src/desktop/view/Window.hpp>
+#include <hyprland/src/desktop/view/window/Window.hpp>
 #include <hyprland/src/managers/input/InputManager.hpp>
 #include <hyprland/src/managers/SeatManager.hpp>
+#include <hyprland/src/input/Keys.hpp>
 #include <hyprland/src/protocols/core/Compositor.hpp>
 #define private public
 #include <hyprland/src/layout/algorithm/tiled/scrolling/ScrollingAlgorithm.hpp>
@@ -86,10 +87,10 @@ static PHLWORKSPACE scrollingWorkspace() {
         return nullptr;
 
     const auto WS = MON->m_activeWorkspace;
-    if (!WS || !WS->m_space)
+    if (!WS || !WS->space())
         return nullptr;
 
-    const auto ALGO = WS->m_space->algorithm();
+    const auto ALGO = WS->space()->algorithm();
     if (!ALGO || !ALGO->tiledAlgo())
         return nullptr;
 
@@ -100,10 +101,10 @@ static PHLWORKSPACE scrollingWorkspace() {
 }
 
 static CScrollingAlgorithm* scrollingAlgoFor(PHLWORKSPACE ws) {
-    if (!ws || !ws->m_space || !ws->m_space->algorithm() || !ws->m_space->algorithm()->tiledAlgo())
+    if (!ws || !ws->space() || !ws->space()->algorithm() || !ws->space()->algorithm()->tiledAlgo())
         return nullptr;
 
-    const auto ALGO = ws->m_space->algorithm()->tiledAlgo().get();
+    const auto ALGO = ws->space()->algorithm()->tiledAlgo().get();
     if (Layout::Supplementary::algoMatcher()->getNameForTiledAlgo(ALGO) != "scrolling")
         return nullptr;
 
@@ -328,7 +329,7 @@ static void onKey(IKeyboard::SKeyEvent e) {
 
     // Super combos are compositor shortcuts, not typing, so leave the view
     // alone for those.
-    if (!isTypingKey(e.keycode) || (g_pInputManager->getModsFromAllKBs() & HL_MODIFIER_META))
+    if (!isTypingKey(e.keycode) || static_cast<uint32_t>(g_pInputManager->getModsFromAllKBs() & Input::ModifierMask{Input::HL_MODIFIER_META}))
         return;
 
     if (!keyboardOnFocusedWindow())
